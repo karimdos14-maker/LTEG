@@ -4,27 +4,6 @@
 #include <memory>
 #include <thread>
 #include <chrono>
-
-struct Object
-{
-	int size_X;
-	int size_Y;
-	int size_Z;
-	int settingsObject[3];
-	std::vector<int> collectionObject;
-};
-struct Chunk
-{
-	std::size_t X;
-	std::size_t Y;
-	std::size_t Z;
-};
-std::vector<int> objarr;
-std::vector<int> id;
-int nextID = 1;
-std::vector<std::unique_ptr<Chunk>> chunks;
-std::vector<std::unique_ptr<Object>> objs;
-
 void LTEG::generateChunk()
 {
 	auto chunkp = std::make_unique<Chunk>();
@@ -42,7 +21,6 @@ void LTEG::generateChunk()
 	std::cout << "Z =  " << chunkp->Z << '\n';
 	chunks.push_back(std::move(chunkp));
 	std::cout << "Chunks " << chunks.size() << '\n';
-	std::this_thread::sleep_for(std::chrono::milliseconds(100));
 }
 void LTEG::deleteChunk()
 {
@@ -50,7 +28,6 @@ void LTEG::deleteChunk()
 	{
 		chunks.erase(chunks.begin());
 	}
-	std::this_thread::sleep_for(std::chrono::milliseconds(100));
 }
 
 void LTEG::addObject()
@@ -68,7 +45,6 @@ void LTEG::addObject()
 	id.push_back(nextID);
 
 	nextID++;
-	std::this_thread::sleep_for(std::chrono::milliseconds(100));
 }
 void LTEG::cameraposition(float (&XYZ)[3], float &cameraX, float &cameraY, float &cameraZ, GLFWwindow *window)
 {
@@ -99,7 +75,6 @@ void LTEG::cameraposition(float (&XYZ)[3], float &cameraX, float &cameraY, float
 	for (int i = 0; i < 3; i++)
 	{
 		std::cout << XYZ[0] << XYZ[1] << XYZ[2] << '\n';
-		std::this_thread::sleep_for(std::chrono::milliseconds(100));
 	}
 }
 
