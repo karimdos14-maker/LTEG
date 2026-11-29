@@ -72,10 +72,6 @@ void LTEG::cameraposition(float (&XYZ)[3], float &cameraX, float &cameraY, float
 	{
 		cameraX -= 0.1f;
 	}
-	for (int i = 0; i < 3; i++)
-	{
-		std::cout << XYZ[0] << XYZ[1] << XYZ[2] << '\n';
-	}
 }
 
 int LTEG::engineCycle(GLFWwindow *window)

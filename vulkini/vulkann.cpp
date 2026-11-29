@@ -200,15 +200,24 @@ void transitionImage(VkCommandBuffer cmd, VkImage image, VkImageLayout currentLa
 
 void drawFrame(LTEGContext &ctx)
 {
-    vkWaitForFences(ctx.device.device, 1, &ctx.renderFence, VK_TRUE, 1000000000);
+    if (vkWaitForFences(ctx.device.device, 1, &ctx.renderFence, VK_TRUE, UINT64_MAX) != VK_SUCCESS)
+        return;
+
+    uint32_t imgIndex = 0;
+    VkResult acq = vkAcquireNextImageKHR(
+        ctx.device.device, ctx.swapchain.swapchain, UINT64_MAX,
+        ctx.swapchainSemaphore, VK_NULL_HANDLE, &imgIndex);
+
+    if (acq == VK_ERROR_OUT_OF_DATE_KHR)
+        return;
+    if (acq != VK_SUCCESS && acq != VK_SUBOPTIMAL_KHR)
+        return;
+
     vkResetFences(ctx.device.device, 1, &ctx.renderFence);
 
-    uint32_t swapchainImageIndex;
-    vkAcquireNextImageKHR(ctx.device.device, ctx.swapchain.swapchain, 1000000000, ctx.swapchainSemaphore, VK_NULL_HANDLE, &swapchainImageIndex);
-
-    VkImage currentImage = ctx.swapchainImages[swapchainImageIndex];
-
+    VkImage image = ctx.swapchainImages[imgIndex];
     VkCommandBuffer cmd = ctx.mainCommandBuffer;
+
     vkResetCommandBuffer(cmd, 0);
 
     VkCommandBufferBeginInfo beginInfo{};
@@ -216,58 +225,72 @@ void drawFrame(LTEGContext &ctx)
     beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     vkBeginCommandBuffer(cmd, &beginInfo);
 
-    transitionImage(cmd, currentImage, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    // 1. Готовим картинку под заливку
+    transitionImage(cmd, image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
 
-    VkClearColorValue clearValue = {{0.1f, 0.2f, 0.4f, 1.0f}};
-    VkImageSubresourceRange clearRange{};
-    clearRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    clearRange.levelCount = 1;
-    clearRange.layerCount = 1;
+    // 2. Заливаем синим (R, G, B, A)
+    VkClearColorValue clearColor = {{0.0f, 0.3f, 0.9f, 1.0f}};
+    VkImageSubresourceRange range{};
+    range.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    range.levelCount = 1;
+    range.layerCount = 1;
+    vkCmdClearColorImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
 
-    vkCmdClearColorImage(cmd, currentImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearValue, 1, &clearRange);
-
-    transitionImage(cmd, currentImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+    // 3. Отдаём картинку на показ
+    transitionImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
 
     vkEndCommandBuffer(cmd);
 
-    VkCommandBufferSubmitInfo cmdSubmitInfo{};
-    cmdSubmitInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
-    cmdSubmitInfo.commandBuffer = cmd;
+    VkCommandBufferSubmitInfo cmdInfo{};
+    cmdInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
+    cmdInfo.commandBuffer = cmd;
 
-    VkSemaphoreSubmitInfo waitInfo{};
-    waitInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
-    waitInfo.semaphore = ctx.swapchainSemaphore;
-    waitInfo.stageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+    VkSemaphoreSubmitInfo waitSem{};
+    waitSem.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+    waitSem.semaphore = ctx.swapchainSemaphore;
+    waitSem.stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
 
-    VkSemaphoreSubmitInfo signalInfo{};
-    signalInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
-    signalInfo.semaphore = ctx.renderSemaphore;
-    signalInfo.stageMask = VK_PIPELINE_STAGE_2_ALL_GRAPHICS_BIT;
+    VkSemaphoreSubmitInfo signalSem{};
+    signalSem.sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+    signalSem.semaphore = ctx.renderSemaphore;
+    signalSem.stageMask = VK_PIPELINE_STAGE_2_TRANSFER_BIT;
 
     VkSubmitInfo2 submit{};
     submit.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
     submit.waitSemaphoreInfoCount = 1;
-    submit.pWaitSemaphoreInfos = &waitInfo;
+    submit.pWaitSemaphoreInfos = &waitSem;
     submit.signalSemaphoreInfoCount = 1;
-    submit.pSignalSemaphoreInfos = &signalInfo;
+    submit.pSignalSemaphoreInfos = &signalSem;
     submit.commandBufferInfoCount = 1;
-    submit.pCommandBufferInfos = &cmdSubmitInfo;
+    submit.pCommandBufferInfos = &cmdInfo;
 
     vkQueueSubmit2(ctx.graphicsQueue, 1, &submit, ctx.renderFence);
 
-    VkPresentInfoKHR presentInfo{};
-    presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
-    presentInfo.pSwapchains = &ctx.swapchain.swapchain;
-    presentInfo.swapchainCount = 1;
-    presentInfo.pWaitSemaphores = &ctx.renderSemaphore;
-    presentInfo.waitSemaphoreCount = 1;
-    presentInfo.pImageIndices = &swapchainImageIndex;
+    VkPresentInfoKHR present{};
+    present.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+    present.pSwapchains = &ctx.swapchain.swapchain;
+    present.swapchainCount = 1;
+    present.pWaitSemaphores = &ctx.renderSemaphore;
+    present.waitSemaphoreCount = 1;
+    present.pImageIndices = &imgIndex;
 
-    vkQueuePresentKHR(ctx.presentQueue, &presentInfo);
+    vkQueuePresentKHR(ctx.presentQueue, &present);
 }
 void shutdownVulkan(LTEGContext &ctx)
 {
-    vkDeviceWaitIdle(ctx.device.device);
+    if (ctx.device.device != VK_NULL_HANDLE)
+    {
+        vkDeviceWaitIdle(ctx.device.device);
+
+        if (ctx.renderFence != VK_NULL_HANDLE)
+            vkDestroyFence(ctx.device.device, ctx.renderFence, nullptr);
+        if (ctx.swapchainSemaphore != VK_NULL_HANDLE)
+            vkDestroySemaphore(ctx.device.device, ctx.swapchainSemaphore, nullptr);
+        if (ctx.renderSemaphore != VK_NULL_HANDLE)
+            vkDestroySemaphore(ctx.device.device, ctx.renderSemaphore, nullptr);
+        if (ctx.commandPool != VK_NULL_HANDLE)
+            vkDestroyCommandPool(ctx.device.device, ctx.commandPool, nullptr);
+    }
 
     ctx.swapchain.destroy_image_views(ctx.swapchainImageViews);
     vkb::destroy_swapchain(ctx.swapchain);
@@ -284,4 +307,47 @@ int vulkanRun()
     void transitionImage(VkCommandBuffer cmd, VkImage image, VkImageLayout currentLayout, VkImageLayout newLayout);
     void drawFrame(LTEGContext & ctx);
     void shutdownVulkan(LTEGContext & ctx);
+    if (!glfwInit())
+    {
+        std::cerr << "Failed to init GLFW\n";
+        return -1;
+    }
+
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+    GLFWwindow *window = glfwCreateWindow(1280, 720, "LTEG", nullptr, nullptr);
+    if (!window)
+    {
+        std::cerr << "Failed to create window\n";
+        glfwTerminate();
+        return -1;
+    }
+
+    LTEGContext ctx{};
+    if (!initVulkan(window, ctx) || !initCommandsAndSync(ctx))
+    {
+        shutdownVulkan(ctx);
+        glfwDestroyWindow(window);
+        glfwTerminate();
+        return -1;
+    }
+
+    while (!glfwWindowShouldClose(window))
+    {
+        glfwPollEvents();
+
+        int w = 0, h = 0;
+        glfwGetFramebufferSize(window, &w, &h);
+        if (w == 0 || h == 0)
+        {
+            glfwWaitEvents();
+            continue;
+        }
+
+        drawFrame(ctx);
+    }
+
+    shutdownVulkan(ctx);
+    glfwDestroyWindow(window);
+    glfwTerminate();
+    return 0;
 }
