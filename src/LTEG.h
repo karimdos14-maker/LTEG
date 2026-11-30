@@ -5,19 +5,27 @@
 class LTEG
 {
 private:
+    bool prevFPressed = false;
+    bool prevSPressed = false;
+    bool prevEPressed = false;
+    bool prevQPressed = false;
+    float lastFrameTime = 0.0f;
+
+    float deltaTime = 0.0f;
+    float speed = 10.0f;
     struct Object
     {
-        int size_X;
-        int size_Y;
-        int size_Z;
+        int size_X = 0;
+        int size_Y = 0;
+        int size_Z = 0;
         int settingsObject[3];
         std::vector<int> collectionObject;
     };
     struct Chunk
     {
-        std::size_t X;
-        std::size_t Y;
-        std::size_t Z;
+        std::size_t X = 0;
+        std::size_t Y = 64;
+        std::size_t Z = 0;
     };
     std::vector<int> objarr;
     std::vector<int> id;
@@ -31,7 +39,7 @@ private:
     float c_Z = 0.0f;
     float cameraPos[3] = {c_X, c_Y, c_Z};
 
-    bool isPressed;
+    bool isPressed = false;
 
 public:
     int engineCycle(GLFWwindow *window);

@@ -225,10 +225,8 @@ void drawFrame(LTEGContext &ctx)
     beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
     vkBeginCommandBuffer(cmd, &beginInfo);
 
-    // 1. Готовим картинку под заливку
     transitionImage(cmd, image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
 
-    // 2. Заливаем синим (R, G, B, A)
     VkClearColorValue clearColor = {{0.0f, 0.3f, 0.9f, 1.0f}};
     VkImageSubresourceRange range{};
     range.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
@@ -236,7 +234,6 @@ void drawFrame(LTEGContext &ctx)
     range.layerCount = 1;
     vkCmdClearColorImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &clearColor, 1, &range);
 
-    // 3. Отдаём картинку на показ
     transitionImage(cmd, image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
 
     vkEndCommandBuffer(cmd);

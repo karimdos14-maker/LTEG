@@ -50,52 +50,90 @@ void LTEG::cameraposition(float (&XYZ)[3], float &cameraX, float &cameraY, float
 {
 	if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS)
 	{
-		cameraY += 0.1f;
+		cameraY += speed * deltaTime;
 	}
 	else if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
 	{
-		cameraY -= 0.1f;
+		cameraY -= speed * deltaTime;
 	}
+
 	if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS)
 	{
-		cameraZ += 0.1f;
+		cameraZ += speed * deltaTime;
 	}
-	else if ((glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS))
+	else if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS)
 	{
-		cameraZ -= 0.1f;
+		cameraZ -= speed * deltaTime;
 	}
+
 	if (glfwGetKey(window, GLFW_KEY_J) == GLFW_PRESS)
 	{
-		cameraX += 0.1f;
+		cameraX += speed * deltaTime;
 	}
 	else if (glfwGetKey(window, GLFW_KEY_K) == GLFW_PRESS)
 	{
-		cameraX -= 0.1f;
+		cameraX -= speed * deltaTime;
 	}
 }
 
 int LTEG::engineCycle(GLFWwindow *window)
 {
+	if (!window)
+	{
+		return -1;
+	}
+
+	this->window = window;
+	lastFrameTime = glfwGetTime();
+
 	while (!glfwWindowShouldClose(window))
 	{
-		cameraposition(cameraPos, c_X, c_Y, c_Z, window);
+
 		glfwPollEvents();
-		if (glfwGetKey(window, GLFW_KEY_F) == GLFW_PRESS)
+
+		double currentTime = glfwGetTime();
+		deltaTime = static_cast<float>(currentTime - lastFrameTime);
+		lastFrameTime = currentTime;
+
+		if (deltaTime > 0.1f)
+		{
+			deltaTime = 0.1f;
+		}
+
+		cameraposition(cameraPos, c_X, c_Y, c_Z, window);
+
+		bool fPressed = (glfwGetKey(window, GLFW_KEY_F) == GLFW_PRESS);
+		if (fPressed && !prevFPressed)
 		{
 			generateChunk();
 		}
-		if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS)
+		prevFPressed = fPressed;
+
+		bool sPressed = (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS);
+		if (sPressed && !prevSPressed)
 		{
 			addObject();
 		}
-		if (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS)
-		{
-			glfwSetWindowShouldClose(window, GLFW_TRUE);
-		}
-		if (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS)
+		prevSPressed = sPressed;
+
+		bool ePressed = (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS);
+		if (ePressed && !prevEPressed)
 		{
 			deleteChunk();
 		}
+		prevEPressed = ePressed;
+
+		bool qPressed = (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS);
+		if (qPressed && !prevQPressed)
+		{
+			bool prevFPressed = false;
+			bool prevSPressed = false;
+			bool prevEPressed = false;
+			bool prevQPressed = false;
+			glfwSetWindowShouldClose(window, GLFW_TRUE);
+		}
+		prevQPressed = qPressed;
+
 		glfwSwapBuffers(window);
 	}
 
