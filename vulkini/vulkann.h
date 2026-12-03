@@ -1,12 +1,10 @@
 #pragma once
-#define GLFW_INCLUDE_VULKAN
-#include <Vulkan\vulkan.hpp>
-#include <GLFW/glfw3.h>
-#include <vector>
-class VulkanL
+#include <vulkan/vulkan.h>
+#include <VkBootstrap.h>
+class VulkanRender
 {
-private:
 public:
-    bool init_vulkan(GLFWwindow *window);
-    int vulkanRun();
+    void vulkanini();
+    void vulkanrun();
+    void vulkandestroy();
 };
