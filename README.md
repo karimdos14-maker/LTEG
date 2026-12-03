@@ -31,7 +31,6 @@
 * **Language:** C++
 * **Graphics APIs:** Vulkan API
 * **Windowing & Input:** [GLFW](https://www.glfw.org/)
-<<<<<<< HEAD
 
 ## 🚀 Getting Started
 
