@@ -122,7 +122,6 @@ int LTEG::engineCycle(GLFWwindow *window)
 			deleteChunk();
 		}
 		prevEPressed = ePressed;
-
 		bool qPressed = (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS);
 		if (qPressed && !prevQPressed)
 		{
