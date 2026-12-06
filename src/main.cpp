@@ -1,10 +1,6 @@
 #include <GLFW/glfw3.h>
 #include <iostream>
 #include "LTEG.h"
-#define API 0
-#if API == 1
-#include "vulkann.h"
-#endif
 int main(int argc, char **argv)
 {
     int width = 800;
@@ -34,6 +30,7 @@ int main(int argc, char **argv)
         std::cerr << "Failed to initialize GLFW\n";
         return -1;
     }
+
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     GLFWwindow *window = glfwCreateWindow(width, height, "LTEG Engine", nullptr, nullptr);
     if (!window)
