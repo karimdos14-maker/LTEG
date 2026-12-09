@@ -4,7 +4,5 @@
 class VulkanRender
 {
 public:
-    void vulkanini();
-    void vulkanrun();
-    void vulkandestroy();
+    bool vulkanrun();
 };
