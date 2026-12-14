@@ -17,7 +17,7 @@ bool VulkanRender::vulkanrun()
 
     glfwInit();
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    GLFWwindow *window = glfwCreateWindow(1024, 1024, "Vulkan Triangle", NULL, NULL);
+    GLFWwindow *window = glfwCreateWindow(1024, 1024, "LTEG Engine Vulkan", NULL, NULL);
 
     VkSurfaceKHR surface = VK_NULL_HANDLE;
     VkResult glfw_result = glfwCreateWindowSurface(vkb_inst, window, nullptr, &surface);
@@ -63,8 +63,8 @@ bool VulkanRender::vulkanrun()
         return false;
     }
     vkb::Swapchain vkb_swapchain = swap_ret.value();
-
-    vkb::destroy_swapchain(vkb_swapchain);
+    if vkb
+        ::destroy_swapchain(vkb_swapchain);
     vkb::destroy_device(vkb_device);
     vkb::destroy_surface(vkb_inst, surface);
     vkb::destroy_instance(vkb_inst);
