@@ -85,7 +85,6 @@ int LTEG::engineCycle(GLFWwindow *window)
 
 	this->window = window;
 	lastFrameTime = glfwGetTime();
-
 	while (!glfwWindowShouldClose(window))
 	{
 
@@ -135,6 +134,5 @@ int LTEG::engineCycle(GLFWwindow *window)
 
 		glfwSwapBuffers(window);
 	}
-
 	return 0;
 }

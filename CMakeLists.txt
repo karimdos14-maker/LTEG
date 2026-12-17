@@ -13,11 +13,12 @@ set(GLFW_DIR "D:/glfw-3.5.1.bin.WIN64/glfw-3.5.1.bin.WIN64")
 add_executable(LTEG
     src/main.cpp
     src/LTEG.cpp
+    vulkini/vulkann.cpp
 )
 
 target_include_directories(LTEG PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
     src
-  
     "${GLFW_DIR}/include"
 )
 
