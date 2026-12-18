@@ -3,6 +3,29 @@
 #include <iostream>
 #include <vulkan/vulkan_core.h>
 #include "vulkann.h"
+#include <fstream>
+VkShaderModule createShaderModule(std::vector<char> code, VkDevice device)
+{
+    VkShaderModuleCreateInfo shaderModuleCreateInfo{};
+    shaderModuleCreateInfo.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
+    shaderModuleCreateInfo.codeSize = code.size();
+    shaderModuleCreateInfo.pCode = reinterpret_cast<const uint32_t *>(code.data());
+
+    VkShaderModule shaderModule;
+    vkCreateShaderModule(device, &shaderModuleCreateInfo, nullptr, &shaderModule);
+
+    return shaderModule;
+}
+std::vector<char> readFile(std::string filename)
+{
+    std::ifstream file("shaders/vert.spv", std::ios::ate | std::ios::binary);
+    size_t fileSize = static_cast<size_t>(file.tellg());
+    std::vector<char> buffer(fileSize);
+    file.seekg(0);
+    file.read(buffer.data(), fileSize);
+    file.close();
+    return buffer;
+}
 bool VulkanRender::vulkanrun()
 {
     vkb::InstanceBuilder builder;
@@ -122,6 +145,33 @@ bool VulkanRender::vulkanrun()
 
     VkRenderPass renderPass;
     vkCreateRenderPass(device, &renderPassCreateInfo, nullptr, &renderPass);
+
+    std::vector<char> vertShadercode = readFile("shader/vert.spv");
+    std::vector<char> fragShadercode = readFile("shader/frag.spv");
+
+    VkShaderModule vertShaderModule = createShaderModule(vertShadercode, device);
+    VkShaderModule fragShaderModule = createShaderModule(fragShadercode, device);
+
+    VkPipelineShaderStageCreateInfo vertPipelineShaderStageCreateInfo{};
+    vertPipelineShaderStageCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    vertPipelineShaderStageCreateInfo.stage = VK_SHADER_STAGE_VERTEX_BIT;
+    vertPipelineShaderStageCreateInfo.module = vertShaderModule;
+    vertPipelineShaderStageCreateInfo.pName = "main";
+
+    VkPipelineShaderStageCreateInfo fragPipelineShaderStageCreateInfo{};
+    fragPipelineShaderStageCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    fragPipelineShaderStageCreateInfo.stage = VK_SHADER_STAGE_VERTEX_BIT;
+    fragPipelineShaderStageCreateInfo.module = fragShaderModule;
+    fragPipelineShaderStageCreateInfo.pName = "main";
+    VkPipelineShaderStageCreateInfo shaderStages[] = {};
+
+    VkGraphicsPipelineCreateInfo graphicsPipelineCreateInfo{};
+    graphicsPipelineCreateInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+    graphicsPipelineCreateInfo.stageCount = 2;
+    graphicsPipelineCreateInfo.pStages = shaderStages;
+
+    VkPipeline graphicsPipeline;
+    vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &graphicsPipelineCreateInfo, nullptr, &graphicsPipeline);
     // clear
     vkDestroyRenderPass(device, renderPass, nullptr);
     for (VkImageView imageView : swapchainImagesViews)
