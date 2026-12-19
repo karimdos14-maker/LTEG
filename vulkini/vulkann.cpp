@@ -16,16 +16,26 @@ VkShaderModule createShaderModule(std::vector<char> code, VkDevice device)
 
     return shaderModule;
 }
-std::vector<char> readFile(std::string filename)
+std::vector<char> readFile(const std::string &filename)
 {
-    std::ifstream file("shaders/vert.spv", std::ios::ate | std::ios::binary);
+    std::ifstream file(filename, std::ios::ate | std::ios::binary);
+    if (!file.is_open())
+    {
+        std::cerr << "Failed to open shader file: " << filename << '\n';
+        return {};
+    }
     size_t fileSize = static_cast<size_t>(file.tellg());
+    if (fileSize == 0 || (fileSize % 4) != 0)
+    {
+        std::cerr << "Invalid SPIR-V size in " << filename << ": " << fileSize << '\n';
+        return {};
+    }
     std::vector<char> buffer(fileSize);
     file.seekg(0);
-    file.read(buffer.data(), fileSize);
-    file.close();
+    file.read(buffer.data(), static_cast<std::streamsize>(fileSize));
     return buffer;
 }
+
 bool VulkanRender::vulkanrun()
 {
     vkb::InstanceBuilder builder;
@@ -146,8 +156,8 @@ bool VulkanRender::vulkanrun()
     VkRenderPass renderPass;
     vkCreateRenderPass(device, &renderPassCreateInfo, nullptr, &renderPass);
 
-    std::vector<char> vertShadercode = readFile("shader/vert.spv");
-    std::vector<char> fragShadercode = readFile("shader/frag.spv");
+    std::vector<char> vertShadercode = readFile("shaders/vert.spv");
+    std::vector<char> fragShadercode = readFile("shaders/frag.spv");
 
     VkShaderModule vertShaderModule = createShaderModule(vertShadercode, device);
     VkShaderModule fragShaderModule = createShaderModule(fragShadercode, device);
@@ -157,22 +167,118 @@ bool VulkanRender::vulkanrun()
     vertPipelineShaderStageCreateInfo.stage = VK_SHADER_STAGE_VERTEX_BIT;
     vertPipelineShaderStageCreateInfo.module = vertShaderModule;
     vertPipelineShaderStageCreateInfo.pName = "main";
-
     VkPipelineShaderStageCreateInfo fragPipelineShaderStageCreateInfo{};
     fragPipelineShaderStageCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-    fragPipelineShaderStageCreateInfo.stage = VK_SHADER_STAGE_VERTEX_BIT;
+    fragPipelineShaderStageCreateInfo.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
     fragPipelineShaderStageCreateInfo.module = fragShaderModule;
     fragPipelineShaderStageCreateInfo.pName = "main";
-    VkPipelineShaderStageCreateInfo shaderStages[] = {};
+    ;
+    VkPipelineShaderStageCreateInfo shaderStages[] = {vertPipelineShaderStageCreateInfo, fragPipelineShaderStageCreateInfo};
+
+    VkPipelineVertexInputStateCreateInfo pipelineVertexInputStateCreateInfo{};
+    pipelineVertexInputStateCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
+    pipelineVertexInputStateCreateInfo.vertexAttributeDescriptionCount = 0;
+    pipelineVertexInputStateCreateInfo.vertexBindingDescriptionCount = 0;
+
+    VkPipelineInputAssemblyStateCreateInfo pipelineInputAssemblyStateCreateInfo{};
+    pipelineInputAssemblyStateCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
+    pipelineInputAssemblyStateCreateInfo.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    pipelineInputAssemblyStateCreateInfo.primitiveRestartEnable = VK_FALSE;
+
+    VkPipelineViewportStateCreateInfo pipeLineViewportStateCreateInfo{};
+    pipeLineViewportStateCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
+    pipeLineViewportStateCreateInfo.viewportCount = 1;
+    pipeLineViewportStateCreateInfo.scissorCount = 1;
+
+    VkPipelineRasterizationStateCreateInfo vkrasterizationinfo{};
+    vkrasterizationinfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RASTERIZATION_STATE_CREATE_INFO;
+    vkrasterizationinfo.depthClampEnable = false;
+    vkrasterizationinfo.rasterizerDiscardEnable = false;
+    vkrasterizationinfo.depthBiasEnable = false;
+    vkrasterizationinfo.polygonMode = VK_POLYGON_MODE_FILL;
+    vkrasterizationinfo.lineWidth = 1.0f;
+    vkrasterizationinfo.cullMode = VK_CULL_MODE_BACK_BIT;
+    vkrasterizationinfo.frontFace = VK_FRONT_FACE_CLOCKWISE;
+
+    VkPipelineMultisampleStateCreateInfo pipelineMultisampleStateCreateInfo{};
+    pipelineMultisampleStateCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
+    pipelineMultisampleStateCreateInfo.sampleShadingEnable = VK_FALSE;
+    pipelineMultisampleStateCreateInfo.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+
+    VkPipelineColorBlendAttachmentState pipeColoBlendAttachmentState{};
+    pipeColoBlendAttachmentState.blendEnable = false;
+    pipeColoBlendAttachmentState.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+
+    VkPipelineColorBlendStateCreateInfo pipelinecolorblendstatecreateinfo{};
+    pipelinecolorblendstatecreateinfo.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
+    pipelinecolorblendstatecreateinfo.logicOpEnable = VK_FALSE;
+    pipelinecolorblendstatecreateinfo.pAttachments = &pipeColoBlendAttachmentState;
+    pipelinecolorblendstatecreateinfo.attachmentCount = 1;
+
+    std::vector<VkDynamicState> dynamicState =
+        {
+            VK_DYNAMIC_STATE_VIEWPORT,
+            VK_DYNAMIC_STATE_SCISSOR,
+    };
+
+    VkPipelineDynamicStateCreateInfo pipelineDynamicState{};
+    pipelineDynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
+    pipelineDynamicState.dynamicStateCount = static_cast<uint32_t>(dynamicState.size());
+    pipelineDynamicState.pDynamicStates = dynamicState.data();
+
+    VkPipelineLayout pipelineLayout;
+    VkPipelineLayoutCreateInfo layoutInfo{};
+    layoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    layoutInfo.setLayoutCount = 0;
+    layoutInfo.pushConstantRangeCount = 0;
+
+    vkCreatePipelineLayout(device, &layoutInfo, nullptr, &pipelineLayout);
 
     VkGraphicsPipelineCreateInfo graphicsPipelineCreateInfo{};
     graphicsPipelineCreateInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
     graphicsPipelineCreateInfo.stageCount = 2;
     graphicsPipelineCreateInfo.pStages = shaderStages;
-
+    graphicsPipelineCreateInfo.pVertexInputState = &pipelineVertexInputStateCreateInfo;
+    graphicsPipelineCreateInfo.pInputAssemblyState = &pipelineInputAssemblyStateCreateInfo;
+    graphicsPipelineCreateInfo.pViewportState = &pipeLineViewportStateCreateInfo;
+    graphicsPipelineCreateInfo.pRasterizationState = &vkrasterizationinfo;
+    graphicsPipelineCreateInfo.pMultisampleState = &pipelineMultisampleStateCreateInfo;
+    graphicsPipelineCreateInfo.pColorBlendState = &pipelinecolorblendstatecreateinfo;
+    graphicsPipelineCreateInfo.pDynamicState = &pipelineDynamicState;
+    graphicsPipelineCreateInfo.layout = pipelineLayout;
+    graphicsPipelineCreateInfo.renderPass = renderPass;
+    graphicsPipelineCreateInfo.subpass = 0;
+    graphicsPipelineCreateInfo.basePipelineHandle = VK_NULL_HANDLE;
     VkPipeline graphicsPipeline;
+
     vkCreateGraphicsPipelines(device, VK_NULL_HANDLE, 1, &graphicsPipelineCreateInfo, nullptr, &graphicsPipeline);
+
+    std::vector<VkFramebuffer> swapFrameBuffers(swapchainImagesViews.size());
+    for (size_t i = 0; i < swapchainImagesViews.size(); i++)
+    {
+        VkImageView attachments[] = {swapchainImagesViews[i]};
+        VkFramebufferCreateInfo framebufferInfo{};
+        framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+        framebufferInfo.renderPass = renderPass;
+        framebufferInfo.attachmentCount = 1;
+        framebufferInfo.pAttachments = attachments;
+        framebufferInfo.width = 800;
+        framebufferInfo.height = 600;
+        framebufferInfo.layers = 1;
+
+        vkCreateFramebuffer(device, &framebufferInfo, nullptr, &swapFrameBuffers[i]);
+    }
+
     // clear
+    vkDestroyPipeline(device, graphicsPipeline, nullptr);
+    vkDestroyPipelineLayout(device, pipelineLayout, nullptr);
+
+    for (VkFramebuffer fb : swapFrameBuffers)
+    {
+        vkDestroyFramebuffer(device, fb, nullptr);
+    }
+    vkDestroyShaderModule(device, fragShaderModule, nullptr);
+    vkDestroyShaderModule(device, vertShaderModule, nullptr);
     vkDestroyRenderPass(device, renderPass, nullptr);
     for (VkImageView imageView : swapchainImagesViews)
     {
