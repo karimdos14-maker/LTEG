@@ -90,6 +90,14 @@ bool VulkanRender::vulkanrun()
     }
     VkQueue graphics_queue = graphics_queue_ret.value();
 
+    auto queue_family_index_ret = vkb_device.get_queue_index(vkb::QueueType::graphics);
+    if (!queue_family_index_ret)
+    {
+        std::cerr << "Failed to get graphics queue index. Error: " << queue_family_index_ret.error().message() << '\n';
+        return false;
+    }
+    uint32_t graphics_queue_family_index = queue_family_index_ret.value();
+
     vkb::SwapchainBuilder swapchain_builder{vkb_device};
     auto swap_ret = swapchain_builder.build();
     if (!swap_ret)
@@ -146,6 +154,14 @@ bool VulkanRender::vulkanrun()
     subpassDescrption.pColorAttachments = &colorAttachmentReference;
     subpassDescrption.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
 
+    VkSubpassDependency SubpassDependency{};
+    SubpassDependency.srcSubpass = VK_SUBPASS_EXTERNAL;
+    SubpassDependency.dstSubpass = 0;
+    SubpassDependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    SubpassDependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    SubpassDependency.srcAccessMask = 0;
+    SubpassDependency.dstAccessMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+
     VkRenderPassCreateInfo renderPassCreateInfo{};
     renderPassCreateInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
     renderPassCreateInfo.attachmentCount = 1;
@@ -172,7 +188,6 @@ bool VulkanRender::vulkanrun()
     fragPipelineShaderStageCreateInfo.stage = VK_SHADER_STAGE_FRAGMENT_BIT;
     fragPipelineShaderStageCreateInfo.module = fragShaderModule;
     fragPipelineShaderStageCreateInfo.pName = "main";
-    ;
     VkPipelineShaderStageCreateInfo shaderStages[] = {vertPipelineShaderStageCreateInfo, fragPipelineShaderStageCreateInfo};
 
     VkPipelineVertexInputStateCreateInfo pipelineVertexInputStateCreateInfo{};
@@ -267,6 +282,56 @@ bool VulkanRender::vulkanrun()
         framebufferInfo.layers = 1;
 
         vkCreateFramebuffer(device, &framebufferInfo, nullptr, &swapFrameBuffers[i]);
+    }
+    VkCommandPool commandPool;
+    VkCommandPoolCreateInfo poolInfoc{};
+    poolInfoc.sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO;
+    poolInfoc.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
+    poolInfoc.queueFamilyIndex = graphics_queue_family_index;
+
+    vkCreateCommandPool(device, &poolInfoc, nullptr, &commandPool);
+
+    const int MAX_FRAMES_IN_FLIGHT = 2;
+
+    std::vector<VkCommandBuffer> arrComandBuffer(MAX_FRAMES_IN_FLIGHT);
+
+    VkCommandBufferAllocateInfo bufferAllocateInfo{};
+    bufferAllocateInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+    bufferAllocateInfo.commandBufferCount = (uint32_t)arrComandBuffer.size();
+    bufferAllocateInfo.commandPool = commandPool;
+    bufferAllocateInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+
+    vkAllocateCommandBuffers(device, &bufferAllocateInfo, arrComandBuffer.data());
+
+    std::vector<VkSemaphore> imageAvaibleSemaphores(MAX_FRAMES_IN_FLIGHT);
+    std::vector<VkSemaphore> render_finished(MAX_FRAMES_IN_FLIGHT);
+    std::vector<VkFence> inFlightfences(MAX_FRAMES_IN_FLIGHT);
+
+    VkSemaphoreCreateInfo SemaphoreInfo{};
+    SemaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+    VkFenceCreateInfo FenceInfo{};
+    FenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+    for (size_t i = 0; i < MAX_FRAMES_IN_FLIGHT; i++)
+    {
+        vkCreateSemaphore(device, &SemaphoreInfo, nullptr, &imageAvaibleSemaphores[i]);
+        vkCreateSemaphore(device, &SemaphoreInfo, nullptr, &render_finished[i]);
+        vkCreateFence(device, &FenceInfo, nullptr, &inFlightfences[i]);
+    }
+    uint32_t currentFrame = 0;
+    while (glfwWindowShouldClose(window) == false)
+    {
+        glfwPollEvents();
+
+        VkPipelineStageFlags waitStages[] = {VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT};
+
+        VkSubmitInfo subInfo{};
+        subInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+        subInfo.commandBufferCount = 1;
+        subInfo.pCommandBuffers = &arrComandBuffer[currentFrame];
+        subInfo.pWaitDstStageMask = waitStages;
+
+        vkQueueSubmit(graphics_queue, 1, &subInfo, inFlightfences[currentFrame]);
+        currentFrame = (currentFrame + 1) % MAX_FRAMES_IN_FLIGHT;
     }
 
     // clear
