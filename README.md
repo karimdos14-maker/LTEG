@@ -17,6 +17,8 @@
 ## 📖 Overview
 
 **LTEG** is a custom game engine written in C++ designed to explore low-level graphics programming, rendering pipelines, and real-time game loop architecture. Built to support multiple backends including **Vulkan**, it provides a lightweight, highly customizable foundation for building games from the ground up.
+<img width="1915" height="1079" alt="image" src="https://github.com/user-attachments/assets/18864eb9-bed2-4329-a667-b37098cbabf8" />
+
 
 ## ✨ Current Features
 
@@ -25,7 +27,7 @@
 
   **Modular Codebase:** Clean separation between core engine logic (`LTEG.h`) and graphics wrappers (`vulkann.h`).
 
-<img width="1915" height="1079" alt="image" src="https://github.com/user-attachments/assets/865d7ee1-80a3-41cb-bee0-1fbc0550a4b2" />
+
 
 
 ## 🛠️ Tech Stack & Dependencies
