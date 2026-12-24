@@ -2,6 +2,7 @@
 #include <GLFW/glfw3.h>
 #include <memory>
 #include <vector>
+#include "vulkini\vulkann.h"
 class LTEG
 {
 private:
@@ -42,7 +43,7 @@ private:
     bool isPressed = false;
 
 public:
-    int engineCycle(GLFWwindow *window);
+    int engineCycle(GLFWwindow *window, VulkanRender &renderer);
     void generateChunk();
     void deleteChunk();
     void addObject();

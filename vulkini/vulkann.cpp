@@ -40,7 +40,6 @@ namespace
         return buffer;
     }
 } // namespace
-
 void RecordCommandBuffer(
     VkCommandBuffer commandBuffer,
     uint32_t imageIndex,
@@ -107,7 +106,7 @@ bool VulkanRender::vulkanrun()
         return false;
     }
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    GLFWwindow *window = glfwCreateWindow(1024, 1024, "LTEG Engine Vulkan", nullptr, nullptr);
+    GLFWwindow *window = glfwCreateWindow(1920, 1080, "LTEG Engine Vulkan", nullptr, nullptr);
 
     VkSurfaceKHR surface = VK_NULL_HANDLE;
     VkResult glfw_result = glfwCreateWindowSurface(vkb_inst, window, nullptr, &surface);

@@ -76,7 +76,7 @@ void LTEG::cameraposition(float (&XYZ)[3], float &cameraX, float &cameraY, float
 	}
 }
 
-int LTEG::engineCycle(GLFWwindow *window)
+int LTEG::engineCycle(GLFWwindow *window, VulkanRender &renderer)
 {
 	if (!window)
 	{
@@ -85,15 +85,14 @@ int LTEG::engineCycle(GLFWwindow *window)
 
 	this->window = window;
 	lastFrameTime = glfwGetTime();
+
 	while (!glfwWindowShouldClose(window))
 	{
-
 		glfwPollEvents();
 
 		double currentTime = glfwGetTime();
 		deltaTime = static_cast<float>(currentTime - lastFrameTime);
 		lastFrameTime = currentTime;
-
 		if (deltaTime > 0.1f)
 		{
 			deltaTime = 0.1f;
@@ -108,12 +107,12 @@ int LTEG::engineCycle(GLFWwindow *window)
 		}
 		prevFPressed = fPressed;
 
-		bool sPressed = (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS);
-		if (sPressed && !prevSPressed)
+		bool gPressed = (glfwGetKey(window, GLFW_KEY_G) == GLFW_PRESS);
+		if (gPressed && !prevSPressed)
 		{
 			addObject();
 		}
-		prevSPressed = sPressed;
+		prevSPressed = gPressed;
 
 		bool ePressed = (glfwGetKey(window, GLFW_KEY_E) == GLFW_PRESS);
 		if (ePressed && !prevEPressed)
@@ -121,18 +120,16 @@ int LTEG::engineCycle(GLFWwindow *window)
 			deleteChunk();
 		}
 		prevEPressed = ePressed;
+
 		bool qPressed = (glfwGetKey(window, GLFW_KEY_Q) == GLFW_PRESS);
 		if (qPressed && !prevQPressed)
 		{
-			bool prevFPressed = false;
-			bool prevSPressed = false;
-			bool prevEPressed = false;
-			bool prevQPressed = false;
 			glfwSetWindowShouldClose(window, GLFW_TRUE);
 		}
 		prevQPressed = qPressed;
 
-		glfwSwapBuffers(window);
+		renderer.vulkanrun();
 	}
+
 	return 0;
 }
