@@ -6,19 +6,18 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(Vulkan REQUIRED)
-find_package(OpenGL REQUIRED)
 
 set(GLFW_DIR "D:/glfw-3.5.1.bin.WIN64/glfw-3.5.1.bin.WIN64")
 
 add_executable(LTEG
-    src/main.cpp
-    src/LTEG.cpp
-    vulkini/vulkann.cpp
+    main.cpp
+    src/Core/LTEG.cpp
+    src/Render/Render.cpp
 )
 
 target_include_directories(LTEG PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
-    src
+    src/Core
     "${GLFW_DIR}/include"
 )
 

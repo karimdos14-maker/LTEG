@@ -128,7 +128,7 @@ int LTEG::engineCycle(GLFWwindow *window, VulkanRender &renderer)
 		}
 		prevQPressed = qPressed;
 
-		renderer.vulkanrun();
+		renderer.RenderRUN();
 	}
 
 	return 0;

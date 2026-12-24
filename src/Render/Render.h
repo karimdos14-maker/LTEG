@@ -4,5 +4,5 @@
 class VulkanRender
 {
 public:
-    bool vulkanrun();
+    bool RenderRUN();
 };

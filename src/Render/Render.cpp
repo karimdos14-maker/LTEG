@@ -2,7 +2,7 @@
 #include <GLFW/glfw3.h>
 #include <iostream>
 #include <vulkan/vulkan_core.h>
-#include "vulkann.h"
+#include "Render.h"
 #include <fstream>
 #include <vector>
 
@@ -87,7 +87,7 @@ void RecordCommandBuffer(
     vkEndCommandBuffer(commandBuffer);
 }
 
-bool VulkanRender::vulkanrun()
+bool VulkanRender::RenderRUN()
 {
     vkb::InstanceBuilder builder;
     auto inst_ret = builder.set_app_name("LTEG Engine Vulkan")

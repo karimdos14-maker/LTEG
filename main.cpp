@@ -1,8 +1,8 @@
 #include <GLFW/glfw3.h>
 #include <iostream>
-#include "LTEG.h"
+#include "src/Core/LTEG.h"
 #include <thread>
-#include "vulkini/vulkann.h"
+#include "src/Render/Render.h"
 int main(int argc, char **argv)
 {
     int width = 800;
@@ -24,6 +24,6 @@ int main(int argc, char **argv)
     }
     LTEG lteg;
     VulkanRender vkr;
-    vkr.vulkanrun();
+    vkr.RenderRUN();
     return 0;
 }
