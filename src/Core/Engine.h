@@ -47,5 +47,5 @@ public:
     void generateChunk();
     void deleteChunk();
     void addObject();
-    void cameraposition(float (&XYZ)[3], float &cameraX, float &cameraY, float &cameraZ, GLFWwindow *window);
+    void cameraposition(float &cameraX, float &cameraY, float &cameraZ, GLFWwindow *window);
 };

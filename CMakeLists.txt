@@ -11,7 +11,7 @@ set(GLFW_DIR "D:/glfw-3.5.1.bin.WIN64/glfw-3.5.1.bin.WIN64")
 
 add_executable(LTEG
     main.cpp
-    src/Core/LTEG.cpp
+    src/Core/Engine.cpp
     src/Render/Render.cpp
 )
 
