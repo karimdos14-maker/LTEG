@@ -1,4 +1,4 @@
-<img width="256" height="256" alt="LTEG" src="https://github.com/user-attachments/assets/a429b214-881e-40e4-98ea-470187ae321f" />
+                <img width="256" height="256" alt="LTEG" src="https://github.com/user-attachments/assets/a429b214-881e-40e4-98ea-470187ae321f" />
 
 <div align="center">
   <h1>🎮 LTEG (Low Tier Engine Game)</h1>
